@@ -1,0 +1,55 @@
+:root {
+  font-family: "Microsoft YaHei", "PingFang SC", Inter, system-ui, -apple-system, sans-serif;
+  color: #17233d;
+  background: #ecf0f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --brand: #3c8dbc;
+  --brand-deep: #222d32;
+  --brand-soft: #e8f1f7;
+  --ink: #333;
+  --muted: #777;
+  --line: #d2d6de;
+  --surface: #ffffff;
+  --canvas: #ecf0f5;
+  --success: #00a65a;
+  --warning: #f59e0b;
+  --shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: #333;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  border: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

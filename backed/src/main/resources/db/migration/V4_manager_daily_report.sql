@@ -1,0 +1,26 @@
+-- 经理日报独立存储，兼容 MySQL 5.7。
+CREATE TABLE IF NOT EXISTS manager_daily_report (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    report_date DATE NOT NULL,
+    work_start_time TIME NOT NULL,
+    work_end_time TIME NOT NULL,
+    phone_call_count INT NOT NULL DEFAULT 0,
+    phone_call_minutes INT NOT NULL DEFAULT 0,
+    phone_call_remark VARCHAR(500) NULL,
+    wechat_contact_count INT NOT NULL DEFAULT 0,
+    wechat_contact_minutes INT NOT NULL DEFAULT 0,
+    wechat_contact_remark VARCHAR(500) NULL,
+    customer_visit_count INT NOT NULL DEFAULT 0,
+    customer_visit_minutes INT NOT NULL DEFAULT 0,
+    customer_visit_remark VARCHAR(500) NULL,
+    key_service_customers JSON NOT NULL,
+    team_work_items JSON NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_manager_daily_user_date (user_id, report_date),
+    KEY idx_manager_daily_date (report_date),
+    CONSTRAINT fk_manager_daily_user FOREIGN KEY (user_id) REFERENCES sys_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
