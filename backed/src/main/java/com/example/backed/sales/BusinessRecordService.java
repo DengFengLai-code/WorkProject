@@ -31,13 +31,32 @@ public class BusinessRecordService {
     }
 
     public List<BusinessRecord> listLatest(Long userId, String status) {
+        return listLatest(userId, status, null, null);
+    }
+
+    /** Returns the latest version of each project created within the selected date range. */
+    public List<BusinessRecord> listLatest(Long userId, String status, LocalDate startDate, LocalDate endDate) {
         String statusSql = switch (status == null ? "ALL" : status.toUpperCase()) {
             case "OPEN" -> " AND current_record.is_completed = 0";
             case "COMPLETED" -> " AND current_record.is_completed = 1";
             default -> "";
         };
+        String dateSql = startDate == null || endDate == null ? "" : """
+                 AND EXISTS (
+                    SELECT 1 FROM sales_business_report initial_record
+                     WHERE initial_record.business_key = current_record.business_key
+                       AND initial_record.version_no = 1
+                       AND initial_record.report_date BETWEEN ? AND ?
+                 )
+                """;
+        List<Object> parameters = new java.util.ArrayList<>();
+        parameters.add(userId);
+        if (!dateSql.isEmpty()) {
+            parameters.add(startDate);
+            parameters.add(endDate);
+        }
         return jdbcTemplate.query(
-                LATEST_BUSINESS_SQL + statusSql + " ORDER BY current_record.created_at DESC, current_record.id DESC",
+                LATEST_BUSINESS_SQL + statusSql + dateSql + " ORDER BY current_record.report_date DESC, current_record.id DESC",
                 (rs, rowNum) -> new BusinessRecord(
                         rs.getLong("id"),
                         rs.getString("business_key"),
@@ -53,7 +72,7 @@ public class BusinessRecordService {
                         rs.getBoolean("is_completed"),
                         rs.getString("change_type")
                 ),
-                userId
+                parameters.toArray()
         );
     }
 
@@ -111,6 +130,25 @@ public class BusinessRecordService {
         return latestByKey(userId, businessKey);
     }
 
+    /**
+     * 删除业务的全部历史版本。
+     *
+     * 业务采用版本化保存，因此删除时要按 business_key 一次清理该业务的所有版本，
+     * 否则旧版本仍会在后续查询中重新显示。日报表本身不受影响。
+     */
+    public void deleteBusiness(Long userId, String businessKey) {
+        if (businessKey == null || businessKey.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "业务标识不能为空");
+        }
+        int deleted = jdbcTemplate.update("""
+                DELETE FROM sales_business_report
+                 WHERE user_id = ? AND business_key = ?
+                """, userId, businessKey.trim());
+        if (deleted == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "业务不存在或无权删除");
+        }
+    }
+
     private void insertVersion(BusinessRecord latest, LocalDate reportDate, BusinessInput input, boolean completed, String changeType) {
         jdbcTemplate.update("""
                 INSERT INTO sales_business_report(
@@ -122,7 +160,7 @@ public class BusinessRecordService {
                 latest.businessKey(), latest.userId(), reportDate, latest.versionNo() + 1, latest.id(), changeType,
                 clean(input.customerName()), clean(input.businessType()), clean(input.unitPrice()),
                 money(input.amount()), money(input.contributionAmount()), clean(input.expectedCompletionDate()),
-                completed
+                completed ? 1 : 0
         );
     }
 

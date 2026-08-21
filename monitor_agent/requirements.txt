@@ -1,0 +1,4 @@
+# 基础采集只使用 Windows API 和 Python 标准库。
+# 只有将 evidence.screenshot_on_anomaly 改为 true 时才需要 Pillow。
+Pillow>=10.0
+mss>=9.0

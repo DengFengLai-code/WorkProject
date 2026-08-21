@@ -75,7 +75,7 @@ public class DepartmentManagementController {
         }
         jdbcTemplate.update("""
                 INSERT INTO department(name, status) VALUES (?, 1)
-                ON DUPLICATE KEY UPDATE status = 1, updated_at = CURRENT_TIMESTAMP
+                ON CONFLICT (name) DO UPDATE SET status = 1, updated_at = CURRENT_TIMESTAMP
                 """, name);
         return Map.of("message", "部门已新增");
     }

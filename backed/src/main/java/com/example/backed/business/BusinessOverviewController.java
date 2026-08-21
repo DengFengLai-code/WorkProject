@@ -5,6 +5,7 @@ import com.example.backed.auth.AuthService;
 import com.example.backed.auth.UserRole;
 import com.example.backed.sales.BusinessRecordService;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -17,19 +18,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Time-bounded business overview filtered by the project creation date.
+ * Salespeople only see their own projects; managers only see active salespeople in their department;
+ * the general manager can see every active salesperson.
+ */
 @RestController
-@RequestMapping("/api/general-manager/business")
+@RequestMapping({"/api/general-manager/business", "/api/manager/business", "/api/sales/business-overview"})
 public class BusinessOverviewController {
 
     private final JdbcTemplate jdbcTemplate;
     private final AuthService authService;
     private final BusinessRecordService businessService;
 
-    public BusinessOverviewController(
-            JdbcTemplate jdbcTemplate,
-            AuthService authService,
-            BusinessRecordService businessService
-    ) {
+    public BusinessOverviewController(JdbcTemplate jdbcTemplate, AuthService authService, BusinessRecordService businessService) {
         this.jdbcTemplate = jdbcTemplate;
         this.authService = authService;
         this.businessService = businessService;
@@ -38,77 +40,99 @@ public class BusinessOverviewController {
     @GetMapping
     public OverviewResponse overview(
             @RequestHeader("Authorization") String authorization,
-            @RequestParam(defaultValue = "ALL") String role
+            @RequestParam(required = false) LocalDate startDate,
+            @RequestParam(required = false) LocalDate endDate
     ) {
-        requireGeneralManager(authorization);
-        String roleFilter = normalizeRole(role);
-        List<Person> people = jdbcTemplate.query(
-                "SELECT id, display_name, role_code FROM sys_user WHERE status = 1 "
-                        + "AND role_code IN ('SALESPERSON', 'MANAGER') "
-                        + ("ALL".equals(roleFilter) ? "" : "AND role_code = ? ")
-                        + "ORDER BY display_name",
-                (rs, rowNum) -> {
-                    UserRole userRole = UserRole.valueOf(rs.getString("role_code"));
-                    List<BusinessRecordService.BusinessRecord> records = businessService.listLatest(rs.getLong("id"), "ALL");
-                    BigDecimal amount = records.stream().map(BusinessRecordService.BusinessRecord::amount)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    BigDecimal contribution = records.stream().map(BusinessRecordService.BusinessRecord::contributionAmount)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    int completed = (int) records.stream().filter(BusinessRecordService.BusinessRecord::completed).count();
-                    return new Person(
-                            rs.getLong("id"), rs.getString("display_name"), userRole, userRole.getDisplayName(),
-                            records.size(), completed, records.size() - completed, amount, contribution
-                    );
-                },
-                "ALL".equals(roleFilter) ? new Object[]{} : new Object[]{roleFilter}
-        );
+        AppUser viewer = authService.requireUser(authorization);
+        DateRange range = normalizeRange(startDate, endDate);
+        List<PersonSeed> visiblePeople = visiblePeople(viewer);
+        List<Person> people = visiblePeople.stream().map(person -> summary(person, range)).toList();
         BigDecimal totalAmount = people.stream().map(Person::totalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalContribution = people.stream().map(Person::totalContribution).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new OverviewResponse(people, people.stream().mapToInt(Person::businessCount).sum(), totalAmount, totalContribution);
+        return new OverviewResponse(range.startDate(), range.endDate(), people,
+                people.stream().mapToInt(Person::businessCount).sum(), totalAmount, totalContribution);
     }
 
     @GetMapping("/{userId}")
     public DetailResponse details(
             @RequestHeader("Authorization") String authorization,
-            @PathVariable Long userId
+            @PathVariable Long userId,
+            @RequestParam(required = false) LocalDate startDate,
+            @RequestParam(required = false) LocalDate endDate
     ) {
-        requireGeneralManager(authorization);
-        Person person = jdbcTemplate.query(
-                "SELECT id, display_name, role_code FROM sys_user WHERE id = ? AND status = 1 "
-                        + "AND role_code IN ('SALESPERSON', 'MANAGER')",
-                (rs, rowNum) -> new Person(
-                        rs.getLong("id"), rs.getString("display_name"), UserRole.valueOf(rs.getString("role_code")),
-                        UserRole.valueOf(rs.getString("role_code")).getDisplayName(), 0, 0, 0,
-                        BigDecimal.ZERO, BigDecimal.ZERO
-                ),
-                userId
-        ).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "业务人员不存在"));
-        List<BusinessRecordService.BusinessRecord> records = businessService.listLatest(userId, "ALL");
-        return new DetailResponse(person.displayName(), person.roleName(), records);
+        AppUser viewer = authService.requireUser(authorization);
+        DateRange range = normalizeRange(startDate, endDate);
+        PersonSeed person = visiblePeople(viewer).stream()
+                .filter(candidate -> candidate.userId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "无权查看该员工的业务情况"));
+        return new DetailResponse(person.displayName(), person.roleName(), range.startDate(), range.endDate(),
+                businessService.listLatest(userId, "ALL", range.startDate(), range.endDate()));
     }
 
-    private String normalizeRole(String role) {
-        if ("MANAGER".equalsIgnoreCase(role)) return "MANAGER";
-        if ("SALESPERSON".equalsIgnoreCase(role)) return "SALESPERSON";
-        return "ALL";
+    private Person summary(PersonSeed person, DateRange range) {
+        List<BusinessRecordService.BusinessRecord> records = businessService.listLatest(
+                person.userId(), "ALL", range.startDate(), range.endDate());
+        BigDecimal amount = records.stream().map(BusinessRecordService.BusinessRecord::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal contribution = records.stream().map(BusinessRecordService.BusinessRecord::contributionAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        int completed = (int) records.stream().filter(BusinessRecordService.BusinessRecord::completed).count();
+        return new Person(person.userId(), person.displayName(), person.role(), person.roleName(),
+                records.size(), completed, records.size() - completed, amount, contribution);
     }
 
-    private void requireGeneralManager(String authorization) {
-        AppUser user = authService.requireUser(authorization);
-        if (user.role() != UserRole.GENERAL_MANAGER) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "只有总经理可以查看总体业务");
+    private List<PersonSeed> visiblePeople(AppUser viewer) {
+        if (viewer.role() == UserRole.SALESPERSON) {
+            return List.of(new PersonSeed(viewer.id(), viewer.displayName(), UserRole.SALESPERSON,
+                    UserRole.SALESPERSON.getDisplayName()));
         }
+
+        String sql = "SELECT id, display_name, role_code FROM sys_user "
+                + "WHERE status = 1 AND role_code = 'SALESPERSON' ";
+        Object[] parameters = new Object[]{};
+        if (viewer.role() == UserRole.MANAGER) {
+            Long departmentId = jdbcTemplate.query(
+                    "SELECT department_id FROM sys_user WHERE id = ? AND status = 1",
+                    (rs, rowNum) -> rs.getObject("department_id", Long.class), viewer.id()
+            ).stream().findFirst().orElse(null);
+            if (departmentId == null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "当前经理尚未分配所属部门");
+            }
+            sql += "AND department_id = ? ";
+            parameters = new Object[]{departmentId};
+        } else if (viewer.role() != UserRole.GENERAL_MANAGER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权查看业务情况");
+        }
+        sql += "ORDER BY display_name";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            UserRole role = UserRole.valueOf(rs.getString("role_code"));
+            return new PersonSeed(rs.getLong("id"), rs.getString("display_name"), role, role.getDisplayName());
+        }, parameters);
     }
 
-    public record OverviewResponse(List<Person> people, int businessCount, BigDecimal totalAmount, BigDecimal totalContribution) {}
+    private DateRange normalizeRange(LocalDate startDate, LocalDate endDate) {
+        LocalDate selectedEndDate = endDate == null ? LocalDate.now() : endDate;
+        LocalDate selectedStartDate = startDate == null ? selectedEndDate.minusDays(29) : startDate;
+        if (selectedStartDate.isAfter(selectedEndDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "开始日期不能晚于结束日期");
+        }
+        if (selectedStartDate.isBefore(selectedEndDate.minusYears(5))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "业务查询时间范围不能超过五年");
+        }
+        return new DateRange(selectedStartDate, selectedEndDate);
+    }
 
-    public record Person(
-            Long userId, String displayName, UserRole role, String roleName,
-            int businessCount, int completedCount, int openCount,
-            BigDecimal totalAmount, BigDecimal totalContribution
-    ) {}
+    private record DateRange(LocalDate startDate, LocalDate endDate) {}
+    private record PersonSeed(Long userId, String displayName, UserRole role, String roleName) {}
 
-    public record DetailResponse(
-            String displayName, String roleName, List<BusinessRecordService.BusinessRecord> records
-    ) {}
+    public record OverviewResponse(LocalDate startDate, LocalDate endDate, List<Person> people,
+                                   int businessCount, BigDecimal totalAmount, BigDecimal totalContribution) {}
+
+    public record Person(Long userId, String displayName, UserRole role, String roleName,
+                         int businessCount, int completedCount, int openCount,
+                         BigDecimal totalAmount, BigDecimal totalContribution) {}
+
+    public record DetailResponse(String displayName, String roleName, LocalDate startDate, LocalDate endDate,
+                                 List<BusinessRecordService.BusinessRecord> records) {}
 }

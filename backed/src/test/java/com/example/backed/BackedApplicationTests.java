@@ -61,7 +61,7 @@ class BackedApplicationTests {
     @Test
     @Transactional
     void secondBusinessEditOnSameDateUpdatesTodaysVersion() {
-        Long userId = jdbcTemplate.queryForObject("SELECT id FROM sys_user WHERE username = '袁世景'", Long.class);
+        Long userId = jdbcTemplate.queryForObject("SELECT id FROM sys_user WHERE username = '袁世界'", Long.class);
         LocalDate reportDate = LocalDate.now();
         BusinessRecordService.BusinessRecord original = businessRecordService.appendNew(
                 userId,
@@ -132,7 +132,7 @@ class BackedApplicationTests {
                     customer_visit_count, customer_visit_minutes,
                     lead_search_count, lead_search_minutes, lead_search_remark,
                     key_service_customers
-                ) VALUES (?, ?, '09:00:00', '18:00:00', 20, 60, '111', 8, 30, 2, 20, 6, 25, '222', ?)
+                ) VALUES (?, ?, '09:00:00', '18:00:00', 20, 60, '111', 8, 30, 2, 20, 6, 25, '222', CAST(? AS jsonb))
                 """, testUserId, reportDate, """
                 [{"companyName":"测试重点客户","startTime":"10:00","endTime":"11:00","serviceContent":"沟通高企申报","serviceResult":"下周继续跟进"}]
                 """);
@@ -177,7 +177,7 @@ class BackedApplicationTests {
 
         assertThat(departmentEmployees.get("departmentName")).isEqualTo("三部");
         assertThat(employees).extracting(row -> row.get("displayName"))
-                .containsExactlyInAnyOrder("夏鑫明", "姜维维", "朱晨阳", "李泽宇", "袁世景");
+                .containsExactlyInAnyOrder("夏鑫明", "姜维维", "朱晨阳", "李泽宇", "袁世界");
 
         String generalManagerAuthorization = "Bearer " + authService.authenticate("李永", "123456").token();
         Map<String, Object> listed = employeeManagementController.list(generalManagerAuthorization);

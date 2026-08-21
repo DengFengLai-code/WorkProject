@@ -162,7 +162,7 @@ onMounted(loadExisting)
   <div>
     <p class="eyebrow">DAILY SUBMISSION</p>
     <h1 class="page-title">上传日报</h1>
-    <p class="page-subtitle">{{ isManager ? '经理日报仍保留独立入口，具体表单等你下一步确认。' : '按照固定格式填写今日工作量、重点服务客户和累计未完成业务。' }}</p>
+    <p class="page-subtitle">{{ isManager ? '经理日报仍保留独立入口，具体表单等你下一步确认。' : '仅可填写和提交今日日报；历史日报请在“历史日报”中只读查看。' }}</p>
 
     <section v-if="isManager" class="manager-placeholder panel">
       <span>经理日报</span><h2>表单内容待确认</h2><p>业务员日报已经可以正常填写和提交，经理日报会继续使用独立的数据结构。</p>
@@ -175,7 +175,7 @@ onMounted(loadExisting)
       <section class="form-section panel">
         <header class="section-title">
           <div><span>01 · WORKLOAD</span><h2>今日工作量</h2><p>记录四项日常工作内容的数量、投入时长和备注</p></div>
-          <div class="date-fields"><label>日报日期<input v-model="form.reportDate" type="date" :max="today" /></label><label>工作时间<div><input v-model="form.workStartTime" type="time" /><i>至</i><input v-model="form.workEndTime" type="time" /></div></label></div>
+          <div class="date-fields"><label>日报日期<input v-model="form.reportDate" type="date" :min="today" :max="today" /></label><label>工作时间<div><input v-model="form.workStartTime" type="time" /><i>至</i><input v-model="form.workEndTime" type="time" /></div></label></div>
         </header>
         <div class="work-table table-scroll">
           <div class="table-row table-head"><span>工作内容</span><span>数量</span><span>时长（分钟）</span><span>备注</span></div>

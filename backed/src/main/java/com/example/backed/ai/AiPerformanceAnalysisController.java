@@ -67,20 +67,24 @@ public class AiPerformanceAnalysisController {
     public Map<String, Object> individual(
             @RequestHeader("Authorization") String authorization,
             @PathVariable Long userId,
+            @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate
     ) {
         requireGeneralManager(authorization);
         LocalDate selectedEndDate = endDate == null ? LocalDate.now() : endDate;
+        LocalDate selectedStartDate = startDate == null ? selectedEndDate.minusDays(4) : startDate;
+        validateRange(selectedStartDate, selectedEndDate);
         ReviewedUser user = reviewedUser(userId);
-        List<Map<String, Object>> days = individualDays(user, selectedEndDate);
+        List<Map<String, Object>> days = individualDays(user, selectedStartDate, selectedEndDate);
 
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("scope", "individual five-day performance analysis");
+        data.put("scope", "individual performance analysis for selected date range");
         data.put("employee", Map.of("name", user.displayName(), "role", user.role().getDisplayName()));
+        data.put("startDate", selectedStartDate);
         data.put("endDate", selectedEndDate);
         data.put("days", days);
         AiAnalysisClient.AnalysisResult result = aiAnalysisClient.analyse("individual", data);
-        return Map.of("userId", user.id(), "endDate", selectedEndDate, "content", result.content(), "model", result.model());
+        return Map.of("userId", user.id(), "startDate", selectedStartDate, "endDate", selectedEndDate, "content", result.content(), "model", result.model());
     }
 
     private List<Map<String, Object>> overallMembers(LocalDate selectedDate) {
@@ -118,8 +122,7 @@ public class AiPerformanceAnalysisController {
         }, selectedDate);
     }
 
-    private List<Map<String, Object>> individualDays(ReviewedUser user, LocalDate endDate) {
-        LocalDate startDate = endDate.minusDays(4);
+    private List<Map<String, Object>> individualDays(ReviewedUser user, LocalDate startDate, LocalDate endDate) {
         String table = user.role() == UserRole.SALESPERSON ? "sales_daily_report" : "manager_daily_report";
         String leadColumns = user.role() == UserRole.SALESPERSON
                 ? "lead_search_count, lead_search_minutes, lead_search_remark"
@@ -151,11 +154,19 @@ public class AiPerformanceAnalysisController {
         }, user.id(), startDate, endDate);
 
         List<Map<String, Object>> result = new ArrayList<>();
-        for (int offset = 0; offset < 5; offset++) {
-            LocalDate currentDate = endDate.minusDays(offset);
+        for (LocalDate currentDate = endDate; !currentDate.isBefore(startDate); currentDate = currentDate.minusDays(1)) {
             result.add(submittedRows.getOrDefault(currentDate, Map.of("date", currentDate, "submitted", false)));
         }
         return result;
+    }
+
+    private void validateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate.isAfter(endDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start date must not be after end date");
+        }
+        if (startDate.isBefore(endDate.minusDays(365))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Analysis date range cannot exceed one year");
+        }
     }
 
     private ReviewedUser reviewedUser(Long userId) {

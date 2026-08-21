@@ -5,6 +5,7 @@ import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import LoginView from '@/views/LoginView.vue'
 import HomeView from '@/views/HomeView.vue'
 import ReportUploadView from '@/views/ReportUploadView.vue'
+import SalesHistoryView from '@/views/SalesHistoryView.vue'
 import ManagerReportUploadView from '@/views/ManagerReportUploadView.vue'
 import ReportsView from '@/views/ReportsView.vue'
 import BusinessOverviewView from '@/views/BusinessOverviewView.vue'
@@ -14,6 +15,7 @@ import EmployeeManagementView from '@/views/EmployeeManagementView.vue'
 import DepartmentManagementView from '@/views/DepartmentManagementView.vue'
 import DepartmentEmployeesView from '@/views/DepartmentEmployeesView.vue'
 import WeeklyBusinessView from '@/views/WeeklyBusinessView.vue'
+import PeriodReviewView from '@/views/PeriodReviewView.vue'
 
 
 const router = createRouter({
@@ -29,6 +31,7 @@ const router = createRouter({
         { path: '', redirect: '/sales/home' },
         { path: 'home', component: HomeView, meta: { title: '首页' } },
         { path: 'upload-report', component: ReportUploadView, meta: { title: '上传日报' } },
+        { path: 'history-reports', component: SalesHistoryView, meta: { title: '我的历史日报' } },
         { path: 'business-management', component: BusinessManagementView, meta: { title: '业务管理' } },
         { path: 'change-password', component: ChangePasswordView, meta: { title: '修改密码' } },
       ],
@@ -42,6 +45,7 @@ const router = createRouter({
         { path: 'home', component: HomeView, meta: { title: '首页' } },
         { path: 'upload-report', component: ManagerReportUploadView, meta: { title: '上传日报' } },
         { path: 'department-reports', component: ReportsView, meta: { title: '查看部门日报' } },
+        { path: 'business', component: BusinessOverviewView, meta: { title: '查看部门业务' } },
         { path: 'department-employees', component: DepartmentEmployeesView, meta: { title: '所属部门员工' } },
         { path: 'change-password', component: ChangePasswordView, meta: { title: '修改密码' } },
       ],
@@ -54,6 +58,7 @@ const router = createRouter({
         { path: '', redirect: '/general-manager/home' },
         { path: 'home', component: HomeView, meta: { title: '首页' } },
         { path: 'reports', component: ReportsView, meta: { title: '查看日报' } },
+        { path: 'period-review', component: PeriodReviewView, meta: { title: '周报总评' } },
         { path: 'weekly-business', component: WeeklyBusinessView, meta: { title: '查看周报' } },
         { path: 'business', component: BusinessOverviewView, meta: { title: '查看业务情况' } },
         { path: 'employees', component: EmployeeManagementView, meta: { title: '员工管理' } },

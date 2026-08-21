@@ -1,0 +1,38 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="Eslint" enabled="true" level="WARNING" enabled_by_default="true" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="fastapi" />
+          <option value="uvicorn" />
+          <option value="schedule" />
+          <option value="exchange-calendars" />
+          <option value="efinance" />
+          <option value="akshare" />
+          <option value="tushare" />
+          <option value="pytdx" />
+          <option value="baostock" />
+          <option value="yfinance" />
+          <option value="tickflow" />
+          <option value="futu-api" />
+          <option value="lark-oapi" />
+          <option value="pypinyin" />
+          <option value="json-repair" />
+          <option value="litellm" />
+          <option value="tavily-python" />
+          <option value="google-search-results" />
+          <option value="markdown2" />
+          <option value="imgkit" />
+          <option value="fake-useragent" />
+          <option value="dingtalk-stream" />
+          <option value="discord.py" />
+          <option value="PyNaCl" />
+          <option value="newspaper3k" />
+          <option value="lxml_html_clean" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>

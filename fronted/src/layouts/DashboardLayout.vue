@@ -14,6 +14,7 @@ const menus = computed(() => {
     return [
       home,
       { label: '查看日报', icon: '报', path: '/general-manager/reports' },
+      { label: '周报总评', icon: '评', path: '/general-manager/period-review' },
       { label: '查看周报', icon: '周', path: '/general-manager/weekly-business' },
       { label: '查看业务情况', icon: '业', path: '/general-manager/business' },
       { label: '员工管理', icon: '人', path: '/general-manager/employees' },
@@ -25,6 +26,7 @@ const menus = computed(() => {
     return [
       home,
       { label: '上传日报', icon: '报', path: '/sales/upload-report' },
+      { label: '历史日报', icon: '历', path: '/sales/history-reports' },
       { label: '业务管理', icon: '业', path: '/sales/business-management' },
       { label: '修改密码', icon: '锁', path: '/sales/change-password' },
     ]
@@ -33,6 +35,7 @@ const menus = computed(() => {
     home,
     { label: '上传日报', icon: '报', path: `/${roleSlug.value}/upload-report` },
     { label: '查看部门日报', icon: '览', path: '/manager/department-reports' },
+    { label: '查看部门业务', icon: '业', path: '/manager/business' },
     { label: '所属部门员工', icon: '人', path: '/manager/department-employees' },
     { label: '修改密码', icon: '锁', path: '/manager/change-password' },
   ]

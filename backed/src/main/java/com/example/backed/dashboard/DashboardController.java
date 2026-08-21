@@ -35,11 +35,11 @@ public class DashboardController {
 
     private Summary summary(AppUser user) {
         Integer todayReportCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM sales_daily_report WHERE report_date = CURDATE()",
+                "SELECT COUNT(*) FROM sales_daily_report WHERE report_date = CURRENT_DATE",
                 Integer.class
         );
         Integer monthReportCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM sales_daily_report WHERE report_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND report_date <= CURDATE()",
+                "SELECT COUNT(*) FROM sales_daily_report WHERE report_date >= DATE_TRUNC('month', CURRENT_DATE)::date AND report_date <= CURRENT_DATE",
                 Integer.class
         );
         Integer activeSalespeople = jdbcTemplate.queryForObject(
@@ -47,25 +47,25 @@ public class DashboardController {
                 Integer.class
         );
         Integer myTodaySubmitted = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM sales_daily_report WHERE user_id = ? AND report_date = CURDATE()",
+                "SELECT COUNT(*) FROM sales_daily_report WHERE user_id = ? AND report_date = CURRENT_DATE",
                 Integer.class,
                 user.id()
         );
         Integer myMonthReports = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM sales_daily_report WHERE user_id = ? AND report_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND report_date <= CURDATE()",
+                "SELECT COUNT(*) FROM sales_daily_report WHERE user_id = ? AND report_date >= DATE_TRUNC('month', CURRENT_DATE)::date AND report_date <= CURRENT_DATE",
                 Integer.class,
                 user.id()
         );
         Integer myYesterdayRank = jdbcTemplate.queryForObject("""
                 SELECT CASE WHEN mine.phone_call_count IS NULL THEN 0 ELSE (
                     SELECT COUNT(*) + 1 FROM sales_daily_report other
-                    WHERE other.report_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                    WHERE other.report_date = CURRENT_DATE - INTERVAL '1 day'
                       AND other.phone_call_count > mine.phone_call_count
                 ) END
                 FROM (SELECT ? AS user_id) cu
                 LEFT JOIN sales_daily_report mine
                   ON mine.user_id = cu.user_id
-                 AND mine.report_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                 AND mine.report_date = CURRENT_DATE - INTERVAL '1 day'
                 """, Integer.class, user.id());
 
         return new Summary(
@@ -87,7 +87,7 @@ public class DashboardController {
                        r.lead_search_count
                 FROM sales_daily_report r
                 JOIN sys_user u ON u.id = r.user_id
-                WHERE r.report_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+                WHERE r.report_date = CURRENT_DATE - INTERVAL '1 day'
                 ORDER BY r.phone_call_count DESC
                 LIMIT 5
                 """);

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="monitor_primary">#1E5BB8</color>
+    <color name="monitor_primary_dark">#143C79</color>
+    <color name="monitor_background">#F4F7FB</color>
+    <color name="monitor_surface">#FFFFFFFF</color>
+    <color name="monitor_text_primary">#17365F</color>
+    <color name="monitor_text_secondary">#6D819F</color>
+    <color name="monitor_success">#16835B</color>
+    <color name="monitor_warning">#B86A00</color>
+    <color name="monitor_border">#DCE6F4</color>
+</resources>

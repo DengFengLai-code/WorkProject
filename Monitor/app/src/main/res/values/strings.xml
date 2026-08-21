@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">工作状态助手</string>
+    <string name="dashboard_eyebrow">WORK STATUS</string>
+    <string name="dashboard_title">工作状态助手</string>
+    <string name="dashboard_subtitle">本应用会在运行时显示通知；系统授权、服务状态和本地汇总均由员工本人可见。</string>
+    <string name="monitor_status_label">运行状态</string>
+    <string name="monitoring_running">监控服务已开启</string>
+    <string name="monitoring_stopped">监控服务未开启</string>
+    <string name="start_monitoring">开启工作状态服务</string>
+    <string name="stop_monitoring">停止工作状态服务</string>
+    <string name="usage_access_label">系统授权</string>
+    <string name="usage_access_granted">已获得使用情况访问授权</string>
+    <string name="usage_access_not_granted">尚未获得使用情况访问授权</string>
+    <string name="open_usage_settings">前往系统授权</string>
+    <string name="permission_hint">开启服务前，请在系统设置中授予“使用情况访问”权限。当前版本不会读取聊天内容、键盘输入或文件。</string>
+    <string name="today_overview">今日概览</string>
+    <string name="today_overview_subtitle">这里先展示本机可见的汇总占位数据，后续再接入经过确认的数据采集模块。</string>
+    <string name="stat_work_time">有效工作</string>
+    <string name="stat_idle_time">无操作时长</string>
+    <string name="stat_event_count">待复核事件</string>
+    <string name="stat_minutes_format">%1$d 分钟</string>
+    <string name="stat_events_format">%1$d 条</string>
+    <string name="transparency_title">使用说明</string>
+    <string name="transparency_body">服务开启后会显示在通知栏中；员工可随时在本页停止服务或前往系统设置撤销授权。</string>
+    <string name="monitor_notification_channel">工作状态服务</string>
+    <string name="monitor_notification_title">工作状态服务正在运行</string>
+    <string name="monitor_notification_text">服务正在后台运行，可在应用内随时停止。</string>
+</resources>

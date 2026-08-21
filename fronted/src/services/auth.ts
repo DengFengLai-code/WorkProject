@@ -46,8 +46,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const result = await response.json().catch(() => ({}))
     throw new Error(result.message || result.detail || result.error || result.title || '请求失败，请稍后重试')
   }
+  // 删除、状态切换等接口可能返回 204，或返回 200 但没有响应正文。
+  // 先读取文本再解析，避免对空正文调用 response.json() 导致
+  // “Unexpected end of JSON input”。
   if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  const text = await response.text()
+  if (!text.trim()) return undefined as T
+  return JSON.parse(text) as T
 }
 
 export function homePathForRole(role: UserRole) {

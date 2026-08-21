@@ -1,0 +1,31 @@
+{
+  "employee_id": "demo-sales-001",
+  "device_id": "PC-DEMO-001",
+  "poll_interval_seconds": 2,
+  "idle_pause_seconds": 120,
+  "work_hours": {
+    "enabled": true,
+    "start": "09:00",
+    "end": "18:00"
+  },
+  "rules": {
+    "suspect_foreground_seconds": 300,
+    "review_daily_seconds": 1200,
+    "repeat_days_for_review": 3
+  },
+  "evidence": {
+    "screenshot_on_anomaly": false,
+    "max_screenshots_per_day": 20
+  },
+  "window_keywords": {
+    "shopping": ["淘宝", "天猫", "京东", "拼多多", "taobao", "tmall", "jd.com", "pinduoduo"],
+    "game": ["英雄联盟", "Steam"],
+    "entertainment": ["哔哩哔哩", "抖音"]
+  },
+  "applications": {
+    "work": ["java.exe", "chrome.exe", "msedge.exe", "excel.exe", "winword.exe", "企业微信.exe", "WeChat.exe", "weixin.exe"],
+    "game": ["steam.exe", "LeagueClient.exe", "qqgame.exe", "WeGame.exe"],
+    "entertainment": ["bilibili.exe", "douyin.exe", "TikTok.exe"],
+    "remote_control": ["TeamViewer.exe", "AnyDesk.exe", "ToDesk.exe"]
+  }
+}

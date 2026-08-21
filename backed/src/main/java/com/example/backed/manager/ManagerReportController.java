@@ -58,14 +58,14 @@ public class ManagerReportController {
                     wechat_contact_count, wechat_contact_minutes, wechat_contact_remark,
                     customer_visit_count, customer_visit_minutes, customer_visit_remark,
                     key_service_customers, team_work_items, status, submitted_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SUBMITTED', NOW())
-                ON DUPLICATE KEY UPDATE
-                    work_start_time = VALUES(work_start_time), work_end_time = VALUES(work_end_time),
-                    phone_call_count = VALUES(phone_call_count), phone_call_minutes = VALUES(phone_call_minutes), phone_call_remark = VALUES(phone_call_remark),
-                    wechat_contact_count = VALUES(wechat_contact_count), wechat_contact_minutes = VALUES(wechat_contact_minutes), wechat_contact_remark = VALUES(wechat_contact_remark),
-                    customer_visit_count = VALUES(customer_visit_count), customer_visit_minutes = VALUES(customer_visit_minutes), customer_visit_remark = VALUES(customer_visit_remark),
-                    key_service_customers = VALUES(key_service_customers), team_work_items = VALUES(team_work_items),
-                    status = 'SUBMITTED', submitted_at = NOW()
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), 'SUBMITTED', CURRENT_TIMESTAMP)
+                ON CONFLICT (user_id, report_date) DO UPDATE SET
+                    work_start_time = EXCLUDED.work_start_time, work_end_time = EXCLUDED.work_end_time,
+                    phone_call_count = EXCLUDED.phone_call_count, phone_call_minutes = EXCLUDED.phone_call_minutes, phone_call_remark = EXCLUDED.phone_call_remark,
+                    wechat_contact_count = EXCLUDED.wechat_contact_count, wechat_contact_minutes = EXCLUDED.wechat_contact_minutes, wechat_contact_remark = EXCLUDED.wechat_contact_remark,
+                    customer_visit_count = EXCLUDED.customer_visit_count, customer_visit_minutes = EXCLUDED.customer_visit_minutes, customer_visit_remark = EXCLUDED.customer_visit_remark,
+                    key_service_customers = EXCLUDED.key_service_customers, team_work_items = EXCLUDED.team_work_items,
+                    status = 'SUBMITTED', submitted_at = CURRENT_TIMESTAMP
                 """,
                 user.id(), request.reportDate(), Time.valueOf(request.workStartTime()), Time.valueOf(request.workEndTime()),
                 phone.quantity(), phone.durationMinutes(), phone.remark(),

@@ -1,5 +1,7 @@
 # 日报管理系统
 
+新成员请先阅读：[PROJECT_GUIDE.md](PROJECT_GUIDE.md)。这份指南按“小白阅读顺序”解释了启动、前端、后端、数据库、接口、测试和部署。
+
 当前版本已经完成数据库登录、业务员与经理固定日报表单、总经理按日期查看日报及近五天明细、追加式业务历史、业务完结管理、MySQL 持久化、角色工作台和首页业务排名图表。
 
 ## 目录
@@ -42,11 +44,9 @@ npm run dev
 
 业务员日报包括四项工作量、重点服务客户、旧业务修改和新增业务。经理日报包括三项工作量、超过 10 分钟的重点服务客户和经理团队工作；两类日报同一天重复提交都会更新当天数据。总经理可按角色、姓名和日期筛选人员日报，点击人员查看以筛选日期为截止日的近五天工作量与合并备注。下一阶段可以继续完善总经理业务情况详情。
 
-python端用下面的命令启动就好
-
-```python
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8091  
-```
+AI 分析现在由 `backed`（Spring Boot）直接调用 DeepSeek，不再需要单独启动
+`AiBacked`/Uvicorn 服务。启动 Java 后端前，在当前终端配置
+`DEEPSEEK_API_KEY` 即可；生产环境建议将它配置到 systemd 的环境文件中。
 
 
 
@@ -57,21 +57,10 @@ cd /opt/report-management/backed
 
 export DB_USERNAME=root
 export DB_PASSWORD='root'
+export DEEPSEEK_API_KEY='替换为新的DeepSeek密钥'
 
 nohup java -jar app.jar \
   --server.address=127.0.0.1 \
   --server.port=8088 \
   > /var/log/report-backend.log 2>&1 &
-```
-
-```
-cd /opt/report-management/AiBacked
-source .venv/bin/activate
-
-export DEEPSEEK_API_KEY='替换为新的DeepSeek密钥'
-
-nohup python3 -m uvicorn app.main:app \
-  --host 127.0.0.1 \
-  --port 8091 \
-  > /var/log/report-ai.log 2>&1 &
 ```
